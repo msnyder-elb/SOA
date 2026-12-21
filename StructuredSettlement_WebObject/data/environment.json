@@ -1,0 +1,12 @@
+{
+  "title": "Structured settlement: how bad can it get?",
+  "debug": false,
+  "toleranceMillions": 5,
+  "storylineVariables": {
+    "estimate": "SOA_Estimate",
+    "answer": "SOA_Answer",
+    "difference": "SOA_Difference",
+    "withinTolerance": "SOA_WithinTolerance",
+    "complete": "SOA_Complete"
+  }
+}

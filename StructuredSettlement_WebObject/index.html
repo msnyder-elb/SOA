@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>How bad can it get</title>
+<meta name="claude:search" content="An interactive e-learning web object for Storyline that shows 100 interest-rate scenarios for a structured settlement annuity block and their ranked present values of profit. Learners pick a scenario, estimate CTE(90) (the average of the 10 worst results) by dragging a line, then reveal the answer and explore worst 5, 10 or 20 tail averages. Clean white 16:9 panel in a professional-association style, deep blue bars with red loss highlights, built from an actuarial case study spreadsheet.">
+<style>
+/* Styled after soa.org: Figtree, ink #0d1c27, primary blue #00538e, red #c71d28, greys #566068 / #e7e8e9 / #f8f8f9, yellow accent #ffd84e */
+@font-face{font-family:"Figtree";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/figtree-latin-400-700.woff2) format("woff2")}
+:root{--bg:#fff;--panel:#f8f8f9;--line:#e7e8e9;--border:#cfd2d4;--ink:#0d1c27;--mute:#566068;--blue:#00538e;--blueH:#196499;--blueD:#023153;--tint:#f2f6f9;--red:#c71d28;--yellow:#ffd84e;--focus:#0090bc;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:clamp(13px,2.15vh,18px)/1.45 Figtree,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:1.4vh;padding:1.8vh 2vw 1.2vh}
+header{display:flex;align-items:baseline;flex-wrap:wrap;gap:.2vh 1.4vw;border-bottom:3px solid var(--blue);padding-bottom:1vh}
+h1{font-size:1.75em;letter-spacing:-.01em;line-height:1.1;margin:0;font-weight:700;color:var(--blueD)}
+header p{margin:0;color:var(--mute);font-size:.95em}
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:1.4vw;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:1.2vh 1.1vw;display:flex;flex-direction:column;gap:.8vh;min-height:0}
+h2{font-size:1em;margin:0;font-weight:700;color:var(--ink)}
+.box{position:relative;flex:1;min-height:0}
+.box svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font-family:inherit;fill:var(--mute)}
+svg .lbl{fill:var(--ink);font-weight:700}
+svg .red{fill:var(--red);font-weight:700}
+svg .halo{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:.6vh .8vw}
+.out{margin:0;font-size:.95em;color:var(--mute)}
+.row.pick{flex-wrap:nowrap}
+#scOut{flex:1 1 auto;line-height:1.45;min-height:2.9em;display:flex;align-items:center} /* sits beside the buttons; js/app.js reserves the height of the longest readout, so wrapping never shifts the layout */
+.out b{color:var(--ink)}
+.out .neg{color:var(--red)}
+input[type=number]{font:inherit;font-size:max(16px,1em);width:6.2em;min-height:40px;padding:0 .5em;background:#fff;color:var(--ink);border:1px solid var(--border);border-radius:6px}
+input[type=range]{accent-color:var(--blue);min-height:40px;flex:1 1 12em}
+button,.seg label{font:600 .9em/1 inherit;min-height:40px;min-width:40px;padding:0 1.2em;border-radius:1.6rem;border:1px solid transparent;background:var(--tint);color:var(--blue);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background-color .15s,color .15s}
+button:hover,.seg label:hover{background:var(--blue);color:#fff}
+button.solid{background:var(--blue);color:#fff}
+button.solid:hover{background:var(--blueH)}
+button:disabled{color:#9ea4a9;background:#f3f4f4;cursor:default}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.predict{background:var(--tint);border:1px solid #d6e3ee;border-radius:8px;padding:1.2vh 1.1vw;display:grid;gap:.8vh}
+.predict p{margin:0}
+.ask{display:flex;flex-wrap:wrap;align-items:center;gap:.8vh 1vw}
+.ask .q{flex:1 1 22em}
+.ask .q b{color:var(--blueD)}
+.ask .ctl{display:flex;align-items:center;gap:.8vw;flex:1 1 26em}
+.res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.6vh 1.4vw;align-items:center}
+.res[hidden],.ask[hidden]{display:none}
+.verdict b{color:var(--ink)}
+.verdict .ok{color:var(--blue);font-weight:700}
+.verdict .no{color:var(--red);font-weight:700}
+.seg{display:inline-flex;gap:.4vw;border:0;margin:0;padding:0}
+.seg legend{font-size:.85em;color:var(--mute);margin-bottom:.4vh;padding:0}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label{background:#fff;border-color:var(--border)}
+.seg input:checked+label{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg input:focus-visible+label{outline:3px solid var(--focus);outline-offset:2px}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4vh 1vw;font-size:.8em;color:var(--mute)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:760px),(max-height:420px){
+ body{overflow:auto;font-size:15px}.app{height:auto}main{grid-template-columns:minmax(0,1fr)}.box{flex:none;height:260px}.res{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header>
+  <h1>How bad can it get?</h1>
+  <p>MyLife's $200M structured settlement block, projected under 100 interest-rate scenarios</p>
+ </header>
+
+ <main>
+  <section class="panel" aria-labelledby="hFan">
+   <h2 id="hFan">Pick an interest-rate scenario</h2>
+   <div class="box"><svg id="fan" role="img" aria-labelledby="hFan" aria-describedby="fanDesc"></svg></div>
+   <div class="row pick">
+    <button type="button" id="prev" aria-label="Previous scenario">&lsaquo;</button>
+    <label for="sc" class="sr">Scenario number, 1 to 100</label>
+    <input id="sc" type="number" min="1" max="100" step="1" value="18">
+    <button type="button" id="next" aria-label="Next scenario">&rsaquo;</button>
+    <p class="out" id="scOut" aria-live="polite"></p>
+   </div>
+  </section>
+  <section class="panel" aria-labelledby="hRank">
+   <h2 id="hRank">Present value of profits for all 100 scenarios, ranked</h2>
+   <div class="box"><svg id="rank" role="img" aria-labelledby="hRank" aria-describedby="rankDesc"></svg></div>
+  </section>
+ </main>
+
+ <section class="predict" aria-label="Your estimate">
+  <div class="ask" id="ask">
+   <p class="q"><b>Predict:</b> what is the average of the 10 worst results, CTE(90)? Drag the dashed line on the chart, or type a value.</p>
+   <div class="ctl">
+    <label for="guessN" class="sr">Your estimate in millions of dollars</label>
+    <input id="guessN" type="number" min="-40" max="45" step="0.1" value="0">
+    <label for="guess" class="sr">Your estimate in millions of dollars, slider</label>
+    <input id="guess" type="range" min="-40" max="45" step="0.1" value="0">
+    <button type="button" class="solid" id="submit">Submit</button>
+   </div>
+  </div>
+  <div class="res" id="res" hidden>
+   <p class="verdict" id="verdict" tabindex="-1"></p>
+   <fieldset class="seg" id="tail">
+    <legend>Average of the worst</legend>
+    <input type="radio" name="tail" id="t5" value="5"><label for="t5">5</label>
+    <input type="radio" name="tail" id="t10" value="10" checked><label for="t10">10</label>
+    <input type="radio" name="tail" id="t20" value="20"><label for="t20">20</label>
+   </fieldset>
+  </div>
+ </section>
+
+ <footer>
+  <span>Illustrative prototype built from SOA's sample case; not yet reviewed by subject matter experts.</span>
+  <span id="status" aria-live="polite"></span>
+ </footer>
+ <p class="sr" id="fanDesc"></p>
+ <p class="sr" id="rankDesc"></p>
+</div>
+<script src="data/workbook_values.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/storyline_relay.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

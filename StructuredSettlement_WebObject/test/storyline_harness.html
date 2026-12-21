@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Storyline harness (test only)</title>
+<link rel="icon" href="data:,">
+<style>
+body{margin:0;font:15px/1.4 Arial,sans-serif;background:#e9ebee;color:#000c19;display:grid;grid-template-columns:auto 320px;gap:16px;padding:16px}
+iframe{width:1280px;height:720px;border:0;box-shadow:0 2px 12px rgba(0,0,0,.25);background:#fff}
+table{border-collapse:collapse;width:100%;background:#fff}
+td,th{border-bottom:1px solid #d9dcdf;padding:6px 8px;text-align:left}
+h1{font-size:18px;margin:0 0 8px}p{margin:0 0 10px;color:#4f5a66}
+</style>
+<script>
+  // Stands in for the Storyline player: the web object finds this via window.parent.GetPlayer().
+  var vars = {};
+  function render() {
+    document.getElementById('vars').innerHTML = Object.keys(vars).map(function (k) {
+      return '<tr><td>' + k + '</td><td>' + JSON.stringify(vars[k]) + '</td></tr>';
+    }).join('') || '<tr><td colspan="2">Nothing set yet</td></tr>';
+  }
+  window.GetPlayer = function () {
+    return {
+      SetVar: function (n, v) { vars[n] = v; document.getElementById('via').textContent = 'GetPlayer().SetVar'; render(); },
+      GetVar: function (n) { return vars[n]; },
+    };
+  };
+  // Fallback path (used when the page is opened from file:// or another domain).
+  window.addEventListener('message', function (e) {
+    if (!e.data || e.data.type !== 'webobject:result') return;
+    if (document.getElementById('via').textContent === 'GetPlayer().SetVar') return;
+    Object.assign(vars, e.data.variables);
+    document.getElementById('via').textContent = 'postMessage';
+    render();
+  });
+</script>
+</head>
+<body onload="render()">
+<iframe src="../index.html" title="Web object under test"></iframe>
+<div>
+ <h1>Storyline variables</h1>
+ <p>Received via: <b id="via">nothing yet</b></p>
+ <table><thead><tr><th>Variable</th><th>Value</th></tr></thead><tbody id="vars"></tbody></table>
+ <p style="margin-top:12px">Serve this folder over http (for example <code>python -m http.server</code> in the web object folder) and open <code>/test/storyline_harness.html</code>. Opened from file://, the browser treats the frames as different origins, so only the postMessage path is exercised.</p>
+</div>
+</body>
+</html>
